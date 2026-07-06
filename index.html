@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Billing Statement System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, "Segoe UI", Arial, Helvetica, sans-serif;
+            background: #f4f4f4;
+            color: #2a2a2a;
+            padding: 48px 15px;
+        }
+
+        .card {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #fafafa;
+            border: 1px solid #e4e4e4;
+            border-radius: 6px;
+            padding: 40px 44px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2a2a2a;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            margin-bottom: 32px;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            font-size: 13px;
+            color: #6b6b6b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 8px;
+            margin-top: 22px;
+        }
+
+        label:first-of-type { margin-top: 0; }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 11px 13px;
+            font-size: 15px;
+            border: 1px solid #dcdcdc;
+            border-radius: 4px;
+            color: #2a2a2a;
+            background: #ffffff;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #9a9a9a;
+        }
+
+        select {
+            width: 100%;
+            padding: 11px 13px;
+            font-size: 15px;
+            border: 1px solid #dcdcdc;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #2a2a2a;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%23999' stroke-width='2' fill='none' fill-rule='evenodd'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+        }
+
+        .error-msg {
+            font-size: 12px;
+            color: #9a3a3a;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .error-msg.show { display: block; }
+
+        button {
+            width: 100%;
+            margin-top: 28px;
+            padding: 13px;
+            background: #2a2a2a;
+            color: #fafafa;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+        }
+
+        button:hover { background: #444; }
+
+        .counter {
+            margin-top: 22px;
+            font-size: 13px;
+            color: #8a8a8a;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            text-align: center;
+        }
+
+        .counter span { color: #2a2a2a; font-weight: 600; }
+
+        #billOutput {
+            margin-top: 20px;
+            background: #ffffff;
+            border: 1px solid #e4e4e4;
+            border-radius: 4px;
+            padding: 22px 24px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            color: #2a2a2a;
+            white-space: pre-wrap;
+            min-height: 40px;
+        }
+
+        #billOutput .placeholder {
+            font-family: -apple-system, Arial, sans-serif;
+            color: #9a9a9a;
+            font-size: 13px;
+            white-space: normal;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 11px;
+            color: #9a9a9a;
+            margin-top: 26px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Water Billing Statement</h1>
+
+        <label for="custName">Customer Name</label>
+        <input type="text" id="custName" placeholder="">
+        <div class="error-msg" id="nameError">Please enter the customer's name.</div>
+
+        <label for="consumption">Water Consumption (Cubic Meter)</label>
+        <input type="number" id="consumption" min="0" placeholder="">
+        <div class="error-msg" id="consError">Please enter a valid consumption value (0 or higher).</div>
+
+        <label for="custType">Customer Type</label>
+        <select id="custType"></select>
+
+        <button id="generateBtn">Generate Bill</button>
+<button id="resetBtn" style="background: #a9a9a9; margin-top: 10px;">Reset Form</button>
+
+<script>
+
+    const resetBtn = document.getElementById("resetBtn");
+
+    resetBtn.addEventListener("click", function () {
+ 
+        nameInput.value = "";
+        consInput.value = "";
+        
+
+        nameError.classList.remove("show");
+        consError.classList.remove("show");
+        
+
+        billOutput.innerHTML = '<p class="placeholder">No bill generated yet. Fill out the form above and press "Generate Bill".</p>';
+    });
+
+
+</script>
+
+        <div class="counter">Transactions Processed : <span id="txnCount">0</span></div>
+
+        <div id="billOutput">
+            <p class="placeholder">No bill generated yet. Fill out the form above and press "Generate Bill".</p>
+        </div>
+    </div>
+
+    <footer>De La Salle University &ndash; Dasmari&ntilde;as | CICS &ndash; Information Technology Department</footer>
+    
+
+    <script>
+        // 1. DATA
+        const customerTypes = [
+            { value: "regular", label: "Regular", discount: 0 },
+            { value: "senior", label: "Senior Citizen", discount: 0.25 },
+            { value: "solo", label: "Solo Parent", discount: 0.15 }
+        ];
+
+        const custTypeSelect = document.getElementById("custType");
+
+        for (let i = 0; i < customerTypes.length; i++) {
+            const opt = document.createElement("option");
+            opt.value = customerTypes[i].value;
+            opt.textContent = customerTypes[i].label;
+            custTypeSelect.appendChild(opt);
+        }
+
+        // 2. STATE
+        let transactionCount = 0;
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbystEeTDODkOCYoVPHgln4bdtRrDd9VTG793VOEMB4TmiXiH5C7k6AyJyx-8DO2D3Di/exec";
+
+        // 3. LOGIC FUNCTIONS
+        function getRatePerCubicMeter(consumption) {
+            let bracket;
+            if (consumption <= 20) {
+                bracket = 1;
+            } else if (consumption <= 40) {
+                bracket = 2;
+            } else if (consumption <= 60) {
+                bracket = 3;
+            } else {
+                bracket = 4;
+            }
+
+            switch (bracket) {
+                case 1: return 25.00;
+                case 2: return 35.00;
+                case 3: return 45.00;
+                case 4: return 60.00;
+                default: return 0;
+            }
+        }
+
+        function getDiscountRate(custTypeValue) {
+            if (custTypeValue === "senior") return 0.25;
+            if (custTypeValue === "solo") return 0.15;
+            return 0;
+        }
+
+        // 4. MAIN HANDLER
+        const generateBtn = document.getElementById("generateBtn");
+        const nameInput = document.getElementById("custName");
+        const consInput = document.getElementById("consumption");
+        const nameError = document.getElementById("nameError");
+        const consError = document.getElementById("consError");
+        const billOutput = document.getElementById("billOutput");
+        const txnCountEl = document.getElementById("txnCount");
+
+        generateBtn.addEventListener("click", function () {
+            const name = nameInput.value.trim();
+            const consumption = parseFloat(consInput.value);
+            const custTypeValue = custTypeSelect.value;
+            const custTypeLabel = custTypeSelect.options[custTypeSelect.selectedIndex].text;
+
+            let isValid = true;
+
+            if (name === "") {
+                nameError.classList.add("show");
+                isValid = false;
+            } else {
+                nameError.classList.remove("show");
+            }
+
+            if (isNaN(consumption) || consumption < 0) {
+                consError.classList.add("show");
+                isValid = false;
+            } else {
+                consError.classList.remove("show");
+            }
+
+            if (!isValid) return;
+
+            const rate = getRatePerCubicMeter(consumption);
+            const subtotal = consumption * rate;
+            const discountRate = getDiscountRate(custTypeValue);
+            const discountAmount = subtotal * discountRate;
+            const totalAmount = subtotal - discountAmount;
+
+            transactionCount++;
+            txnCountEl.textContent = transactionCount;
+
+            const bar = "==============================";
+            const receipt =
+                bar + "\n" +
+                " WATER BILLING\n" +
+                bar + "\n\n" +
+                "Customer Name : " + name + "\n" +
+                "Customer Type : " + custTypeLabel + "\n" +
+                "Water Usage : " + consumption + " cu.m\n" +
+                "Rate : \u20B1" + rate.toFixed(2) + " / cu.m\n" +
+                "------------------------------\n" +
+                "Amount : \u20B1" + subtotal.toFixed(2) + "\n" +
+                "Discount : \u20B1" + discountAmount.toFixed(2) + "\n" +
+                "------------------------------\n" +
+                "TOTAL BILL : \u20B1" + totalAmount.toFixed(2) + "\n" +
+                bar;
+
+            billOutput.textContent = receipt;
+
+          
+            if (SCRIPT_URL && SCRIPT_URL.indexOf("PASTE_YOUR") === -1) {
+                fetch(SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        date: new Date().toLocaleDateString(),
+                        transactionNo: transactionCount,
+                        customerName: name,
+                        customerType: custTypeLabel,
+                        consumption: consumption,
+                        ratePerCubicMeter: rate,
+                        subtotal: subtotal.toFixed(2),
+                        discount: discountAmount.toFixed(2),
+                        totalAmount: totalAmount.toFixed(2)
+                    })
+                }).catch(function (err) {
+                    console.error("Could not send data to Google Sheet:", err);
+                });
+            }
+
+            nameInput.value = "";
+            consInput.value = "";
+        });
+    </script>
+</body>
+</html>
+
